@@ -1,161 +1,101 @@
-import { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import StatsBar from './components/StatsBar';
-import OperationsSection from './components/OperationsSection';
-import ResearchSection from './components/ResearchSection';
-import LabSection from './components/LabSection';
-import AboutSection from './components/AboutSection';
-import Footer from './components/Footer';
-import BackgroundDecoration from './components/BackgroundDecoration';
-import CyberTerminal from './components/CyberTerminal';
-import ProjectModal from './components/ProjectModal';
-import PgpKeyDrawer from './components/PgpKeyDrawer';
-import ContactModal from './components/ContactModal';
-import BountyReaderModal from './components/BountyReaderModal';
-import HandbookModal from './components/HandbookModal';
-import VideoLoader from './components/VideoLoader';
-import { Terminal as TerminalIcon } from 'lucide-react';
-import { soundFx } from './utils/soundFx';
-import type { Operation } from './data/operations';
+import { useState, useEffect, useCallback } from 'react';
+import QuartoNavbar from './components/QuartoNavbar';
+import SearchOverlay from './components/SearchOverlay';
+import HomePage from './pages/HomePage';
+import FullCvPage from './pages/FullCvPage';
+import ConferencesPage from './pages/ConferencesPage';
+import { PROFILE, type PageRoute } from './data/profileData';
+
+function getPageFromHash(): PageRoute {
+  const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (h === 'cv' || h.startsWith('cv/')) return 'cv';
+  if (h === 'conferences' || h.startsWith('conferences/')) return 'conferences';
+  return 'home';
+}
 
 export default function App() {
-  const [showLoader, setShowLoader] = useState(true);
-  const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
-  const [activeModalOp, setActiveModalOp] = useState<Operation | null>(null);
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
-  const [isPgpOpen, setIsPgpOpen] = useState(false);
-  const [isContactOpen, setIsContactOpen] = useState(false);
-  const [isBountyOpen, setIsBountyOpen] = useState(false);
-  const [isHandbookOpen, setIsHandbookOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState<PageRoute>(getPageFromHash);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // Keyboard shortcut `~` or `Ctrl+K` to toggle cyber terminal
+  // Sync browser back/forward with hash
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.key === '`' && !e.target) || (e.ctrlKey && e.key.toLowerCase() === 'k')) {
+    const onHashChange = () => {
+      setCurrentPage(getPageFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Update document.title dynamically matching gotchance.github.io
+  useEffect(() => {
+    if (currentPage === 'cv') {
+      document.title = `Curriculum Vitae – ${PROFILE.name}`;
+    } else if (currentPage === 'conferences') {
+      document.title = `Conference Deadlines – ${PROFILE.name}`;
+    } else {
+      document.title = PROFILE.name;
+    }
+  }, [currentPage]);
+
+  // Quarto keyboard shortcuts ('f', '/', 's') to open search overlay
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isInput || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '/' || e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 's') {
         e.preventDefault();
-        soundFx.playCyberBlip();
-        setIsTerminalOpen((prev) => !prev);
+        setSearchOpen(true);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const navigate = useCallback((page: PageRoute, anchor?: string) => {
+    setCurrentPage(page);
+    window.location.hash = page === 'home' ? '' : `#/${page}`;
+
+    if (anchor) {
+      setTimeout(() => {
+        const el = document.getElementById(anchor);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#fafafa] text-[#080808] selection:bg-[#080808] selection:text-white font-sans antialiased overflow-x-hidden">
-      {/* 3D Cyber Video Loader with Playback Synchronization */}
-      {showLoader && <VideoLoader onComplete={() => setShowLoader(false)} />}
+    <>
+      <QuartoNavbar
+        currentPage={currentPage}
+        onNavigate={(page) => navigate(page)}
+        onOpenSearch={() => setSearchOpen(true)}
+      />
 
-      {/* Background Architectural Geometry */}
-      <BackgroundDecoration />
-
-      {/* Accessible skip link */}
-      <a href="#overview" className="skip-link">
-        Skip to main content
-      </a>
-
-      {/* Sticky Editorial Navbar */}
-      <Navbar onOpenContact={() => setIsContactOpen(true)} />
-
-      {/* Main Content Sections */}
-      <main className="relative z-10">
-        <Hero
-          selectedDomain={selectedDomain}
-          onSelectDomain={setSelectedDomain}
-          onOpenTerminal={() => {
-            soundFx.playCyberBlip();
-            setIsTerminalOpen(true);
-          }}
-          onOpenPgp={() => {
-            soundFx.playClick();
-            setIsPgpOpen(true);
-          }}
+      {searchOpen && (
+        <SearchOverlay
+          isOpen={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onSelectResult={navigate}
         />
+      )}
 
-        <StatsBar />
+      {currentPage === 'home' && <HomePage onNavigate={(p) => navigate(p)} />}
+      {currentPage === 'cv' && <FullCvPage />}
+      {currentPage === 'conferences' && <ConferencesPage />}
 
-        <OperationsSection
-          selectedDomain={selectedDomain}
-          onOpenModal={(op) => {
-            soundFx.playClick();
-            setActiveModalOp(op);
-          }}
-          onResetDomain={() => setSelectedDomain(null)}
-        />
-
-        <ResearchSection
-          onOpenBounties={() => {
-            soundFx.playClick();
-            setIsBountyOpen(true);
-          }}
-          onOpenHandbook={() => {
-            soundFx.playClick();
-            setIsHandbookOpen(true);
-          }}
-        />
-
-        <LabSection />
-        <AboutSection />
-      </main>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* Floating Cyber Terminal Trigger Button */}
-      <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
-        <button
-          onClick={() => {
-            soundFx.playCyberBlip();
-            setIsTerminalOpen(true);
-          }}
-          className="group relative bg-[#080808] text-white px-5 py-3 rounded-full border border-[#222222] shadow-[0_12px_32px_rgba(0,0,0,0.35)] hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-2.5 text-[12px] font-mono font-bold tracking-wider cursor-pointer"
-          aria-label="Open cyber terminal"
-        >
-          <TerminalIcon size={16} className="text-[#4ade80]" />
-          <span>&gt;_ CLI TERMINAL</span>
-          <span className="text-[10px] bg-[#222] text-[#aaa] px-2 py-0.5 rounded font-mono hidden sm:inline">
-            Ctrl+K
-          </span>
-        </button>
-      </div>
-
-      {/* Interactive Cyber Terminal Modal */}
-      <CyberTerminal
-        isOpen={isTerminalOpen}
-        onClose={() => setIsTerminalOpen(false)}
-      />
-
-      {/* Project Inspector & Attack Simulator Modal */}
-      <ProjectModal
-        operation={activeModalOp}
-        onClose={() => setActiveModalOp(null)}
-      />
-
-      {/* PGP Public Key Verification Drawer */}
-      <PgpKeyDrawer
-        isOpen={isPgpOpen}
-        onClose={() => setIsPgpOpen(false)}
-      />
-
-      {/* Contact Channel Modal */}
-      <ContactModal
-        isOpen={isContactOpen}
-        onClose={() => setIsContactOpen(false)}
-        onOpenPgp={() => setIsPgpOpen(true)}
-      />
-
-      {/* Bug Bounty Case Studies Modal */}
-      <BountyReaderModal
-        isOpen={isBountyOpen}
-        onClose={() => setIsBountyOpen(false)}
-      />
-
-      {/* Offensive Security Handbook Modal */}
-      <HandbookModal
-        isOpen={isHandbookOpen}
-        onClose={() => setIsHandbookOpen(false)}
-      />
-    </div>
+      <footer className="footer">
+        <p>Last updated: {PROFILE.lastUpdated}</p>
+      </footer>
+    </>
   );
 }

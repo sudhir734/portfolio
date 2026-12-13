@@ -1,14 +1,14 @@
 {
-  "name": "Sudhir Gunnam — Offensive Security Portfolio",
-  "short_name": "Sudhir Portfolio",
-  "description": "Offensive Security Specialist & Penetration Tester Portfolio",
+  "name": "Sudhir Gunnam",
+  "short_name": "Sudhir Gunnam",
+  "description": "Offensive Security Researcher & Cybersecurity Portfolio",
   "start_url": "/portfolio/",
   "display": "standalone",
-  "background_color": "#fafafa",
-  "theme_color": "#080808",
+  "background_color": "#ffffff",
+  "theme_color": "#2c5282",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
